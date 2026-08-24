@@ -33,6 +33,8 @@
 */
 
 #include "../common/cutlass_unit_test.h"
+
+#include <vector>
 #include "cutlass/layout/tensor.h"
 #include "cutlass/util/device_memory.h"
 
@@ -208,6 +210,66 @@ TEST(Layout_TensorNHWC, NHWC_4_8_16_128) {
   test::layout::TestTensorNHWC test_nhwc;
   test_nhwc.run(n_size, h_size, w_size, c_size);
 
+}
+
+namespace test {
+namespace layout {
+
+// Probes TensorNHWC::inverse on DEVICE with unpacked strides (each stride
+// larger than the previous digit's span, so the decomposition is unique and
+// a correct inverse must recover the original coordinate exactly).
+__global__ void nhwc_inverse_unpacked_probe(
+    cutlass::Tensor4DCoord const *coords,
+    cutlass::Tensor4DCoord *recovered,
+    int count) {
+
+  int const stride_c = 6;
+  int const stride_w = 37;
+  int const stride_h = 122;
+
+  cutlass::layout::TensorNHWC::Stride stride({stride_c, stride_w, stride_h});
+  cutlass::layout::TensorNHWC tensor(stride);
+
+  int i = threadIdx.x + blockIdx.x * blockDim.x;
+  if (i < count) {
+    int64_t offset = tensor(coords[i]);
+    recovered[i] = tensor.inverse(offset);
+  }
+}
+
+} // namespace layout
+} // namespace test
+
+TEST(Layout_TensorNHWC, inverse_unpacked_strides_device_matches_coordinates) {
+  int const count = 2 * 3 * 5 * 6;   // n, h, w, c extents within the digit spans
+
+  std::vector<cutlass::Tensor4DCoord> coords;
+  coords.reserve(count);
+  for (int n = 0; n < 2; ++n)
+    for (int h = 0; h < 3; ++h)
+      for (int w = 0; w < 5; ++w)
+        for (int c = 0; c < 6; ++c)
+          coords.push_back(cutlass::Tensor4DCoord(n, h, w, c));
+
+  cutlass::device_memory::allocation<cutlass::Tensor4DCoord> coords_dev(count);
+  cutlass::device_memory::allocation<cutlass::Tensor4DCoord> recovered_dev(count);
+  coords_dev.copy_from_host(coords.data());
+
+  test::layout::nhwc_inverse_unpacked_probe<<< dim3((count + 127) / 128), dim3(128) >>>(
+    reinterpret_cast<cutlass::Tensor4DCoord const *>(coords_dev.get()),
+    recovered_dev.get(), count);
+
+  ASSERT_EQ(cudaGetLastError(), cudaSuccess) << "Kernel launch error.";
+
+  std::vector<cutlass::Tensor4DCoord> recovered(count);
+  recovered_dev.copy_to_host(recovered.data());
+
+  for (int i = 0; i < count; ++i) {
+    EXPECT_EQ(recovered[i].at(0), coords[i].at(0)) << "n, i=" << i;
+    EXPECT_EQ(recovered[i].at(1), coords[i].at(1)) << "h, i=" << i;
+    EXPECT_EQ(recovered[i].at(2), coords[i].at(2)) << "w, i=" << i;
+    EXPECT_EQ(recovered[i].at(3), coords[i].at(3)) << "c, i=" << i;
+  }
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
