@@ -309,7 +309,7 @@ struct numeric_limits<cutlass::tfloat32_t> {
   static cutlass::tfloat32_t max() { return cutlass::tfloat32_t::bitcast(0x7f7fffff); }
 
   /// Returns smallest finite value
-  static cutlass::tfloat32_t epsilon() { return cutlass::tfloat32_t::bitcast(0x1000); }
+  static cutlass::tfloat32_t epsilon() { return cutlass::tfloat32_t::bitcast(0x3A800000); }
 
   /// Returns smallest finite value
   static cutlass::tfloat32_t round_error() { return cutlass::tfloat32_t(0.5f); }

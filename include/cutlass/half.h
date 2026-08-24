@@ -615,7 +615,7 @@ struct numeric_limits<cutlass::half_t> {
 
   /// Returns smallest finite value
   CUTLASS_HOST_DEVICE
-  static cutlass::half_t epsilon() { return cutlass::half_t::bitcast(0x1800); }
+  static cutlass::half_t epsilon() { return cutlass::half_t::bitcast(0x1400); }
 
   /// Returns maximum rounding error
   CUTLASS_HOST_DEVICE
@@ -683,7 +683,7 @@ struct numeric_limits<cutlass::half_t> {
 
   /// Returns smallest finite value
   CUTLASS_HOST_DEVICE
-  static cutlass::half_t epsilon() { return cutlass::half_t::bitcast(0x1800); }
+  static cutlass::half_t epsilon() { return cutlass::half_t::bitcast(0x1400); }
 
   /// Returns maximum rounding error
   CUTLASS_HOST_DEVICE
