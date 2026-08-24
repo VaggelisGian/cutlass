@@ -160,19 +160,20 @@ struct ReduceArrayOperation<logical_and<uint1b_t>, uint1b_t, N> {
 
   CUTLASS_HOST_DEVICE
   uint1b_t operator()(
-    logical_and<uint1b_t> const &reduction_op, 
+    logical_and<uint1b_t> const &reduction_op,
     ArrayType const &array) const {
 
     uint8_t const *ptr = reinterpret_cast<uint8_t const *>(&array);
-    bool item = false;
+    bool item = true;
 
     CUTLASS_PRAGMA_UNROLL
-    for (int byte = 0; byte < (N + 7) / 8; ++byte) {
-      uint8_t bits = ptr[byte];
-      item = (item || !bits);
+    for (int i = 0; i < N; ++i) {
+      if (!((ptr[i >> 3] >> (i & 7)) & 1)) {
+        item = false;
+      }
     }
 
-    return uint1b_t{!item};
+    return uint1b_t{item};
   }
 };
 
@@ -183,16 +184,17 @@ struct ReduceArrayOperation<logical_or<uint1b_t>, uint1b_t, N> {
 
   CUTLASS_HOST_DEVICE
   uint1b_t operator()(
-    logical_and<uint1b_t> const &reduction_op, 
+    logical_or<uint1b_t> const &reduction_op,
     ArrayType const &array) const {
 
     uint8_t const *ptr = reinterpret_cast<uint8_t const *>(&array);
-    bool item = true;
+    bool item = false;
 
     CUTLASS_PRAGMA_UNROLL
-    for (int byte = 0; byte < (N + 7) / 8; ++byte) {
-      uint8_t bits = ptr[byte];
-      item = (item || bits);
+    for (int i = 0; i < N; ++i) {
+      if ((ptr[i >> 3] >> (i & 7)) & 1) {
+        item = true;
+      }
     }
 
     return uint1b_t{item};

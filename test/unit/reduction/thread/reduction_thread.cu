@@ -36,6 +36,10 @@
 
 #include "testbed.h"
 
+#include "cutlass/array.h"
+#include "cutlass/functional.h"
+#include "cutlass/reduction/thread/reduction_operators.h"
+
 /////////////////////////////////////////////////////////////////////////////////////////////////
 //
 
@@ -95,6 +99,42 @@ TEST(Reduce_thread_host, Reduce_half_t_16) {
     cutlass::half_t,
     16
   >().run();
+}
+
+namespace crt = cutlass::reduction::thread;
+
+namespace {
+
+using BoolArray8 = cutlass::Array<cutlass::uint1b_t, 8>;
+
+BoolArray8 make_bits(int pattern) {
+  BoolArray8 a;
+  for (int i = 0; i < 8; ++i) {
+    a[i] = cutlass::uint1b_t((pattern >> i) & 1);
+  }
+  return a;
+}
+
+} // namespace
+
+TEST(Reduce_thread_host, logical_and_uint1b_array) {
+  namespace crt = cutlass::reduction::thread;
+  cutlass::logical_and<cutlass::uint1b_t> op;
+
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0xff))), true);
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0x7f))), false);   // bit7 cleared
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0xfe))), false);   // bit0 cleared
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0x00))), false);
+}
+
+TEST(Reduce_thread_host, logical_or_uint1b_array) {
+  namespace crt = cutlass::reduction::thread;
+  cutlass::logical_or<cutlass::uint1b_t> op;
+
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0xff))), true);
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0x01))), true);    // single set bit
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0x80))), true);
+  EXPECT_EQ(bool(crt::detail::ReduceArray(op, make_bits(0x00))), false);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
