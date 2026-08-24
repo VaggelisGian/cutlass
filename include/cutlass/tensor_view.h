@@ -255,13 +255,13 @@ class TensorView : public TensorRef<Element_, Layout_> {
     return *this;
   }
 
-  /// Returns a TensorRef offset by a given amount
+  /// Returns a TensorView offset by a given amount
   CUTLASS_HOST_DEVICE
   TensorView operator-(
     TensorCoord const& b            ///< offset in the logical coordinate space of the tensor
   ) const {
 
-    TensorRef result(*this);
+    TensorView result(*this);
     result.add_pointer_offset(-this->offset(b));
     return result;
   }

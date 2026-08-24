@@ -287,3 +287,28 @@ TEST(TensorView, uint4) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
+
+TEST(TensorView, planar_complex_reset_uses_size_argument) {
+
+  cutlass::layout::RowMajor layout(8);
+  cutlass::TensorViewPlanarComplex<float, cutlass::layout::RowMajor> view(
+    nullptr, layout, 32, cutlass::make_Coord(4, 4));
+
+  float buffer[128];
+  view.reset(buffer, cutlass::layout::RowMajor(8), 32, cutlass::make_Coord(8, 8));
+
+  EXPECT_EQ(view.extent().at(0), 8);
+  EXPECT_EQ(view.extent().at(1), 8);
+}
+
+TEST(TensorView, operator_minus_returns_offset_view) {
+
+  cutlass::layout::RowMajor layout;
+  float buffer[64];
+  cutlass::TensorView<float, cutlass::layout::RowMajor> view(
+    buffer, layout, cutlass::make_Coord(8, 8));
+
+  cutlass::TensorView<float, cutlass::layout::RowMajor> shifted = view - cutlass::make_Coord(0, 2);
+
+  EXPECT_EQ(shifted.data() + view.offset(cutlass::make_Coord(0, 2)), view.data());
+}

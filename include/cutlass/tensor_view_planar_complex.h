@@ -161,7 +161,7 @@ class TensorViewPlanarComplex : public TensorRefPlanarComplex<Element_, Layout_>
   CUTLASS_HOST_DEVICE
   void reset(Element* ptr, Layout const &layout, LongIndex imaginary_stride, TensorCoord size) {
     Base::reset(ptr, layout, imaginary_stride);
-    this->resize(extent_);
+    this->resize(size);
   }
 
   /// Changes the size of the view without affecting pointer or layout
@@ -247,13 +247,13 @@ class TensorViewPlanarComplex : public TensorRefPlanarComplex<Element_, Layout_>
     return *this;
   }
 
-  /// Returns a TensorRef offset by a given amount
+  /// Returns a TensorViewPlanarComplex offset by a given amount
   CUTLASS_HOST_DEVICE
   TensorViewPlanarComplex operator-(
     TensorCoord const& b            ///< offset in the logical coordinate space of the tensor
   ) const {
 
-    TensorRef result(*this);
+    TensorViewPlanarComplex result(*this);
     result.add_pointer_offset(-this->offset(b));
     return result;
   }
