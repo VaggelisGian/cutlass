@@ -101,12 +101,13 @@ struct BoxMullerFunc {
 
   void operator()(
     double* rnd,                     ///< Size-2 vector to be filled with random values
-    double  mean = 0,                ///< Mean of the Gaussian distribution
-    double  stddev = 1,              ///< Standard deviation of the Gaussian distribution
-    double  pi = std::acos(-1)) const {
+    double  mean,                    ///< Mean of the Gaussian distribution
+    double  stddev,                  ///< Standard deviation of the Gaussian distribution
+    double  pi,                      ///< Pi
+    std::mt19937 &rng) const {
 
-    double u1 = double(std::rand()) / double(RAND_MAX);
-    double u2 = double(std::rand()) / double(RAND_MAX);
+    double u1 = double(rng()) / double(std::mt19937::max());
+    double u2 = double(rng()) / double(std::mt19937::max());
     rnd[0] = std::sqrt(-2 * std::log(u1)) * std::cos(2 * pi * u2);
     rnd[1] = std::sqrt(-2 * std::log(u1)) * std::sin(2 * pi * u2);
     rnd[0] = mean + stddev * rnd[0];
@@ -161,27 +162,34 @@ struct RandomGaussianFunc {
   double pnz;
   bool exclude_zero;
 
+  using engine_type = std::mt19937;
+
+  mutable engine_type rng;
+  mutable engine_type bernoulli_rnd;
+  mutable std::bernoulli_distribution bernoulli_dist;
+
   //
   // Methods
   //
   RandomGaussianFunc(
-    uint64_t seed_ = 0, 
-    double mean_ = 0, 
+    uint64_t seed_ = 0,
+    double mean_ = 0,
     double stddev_ = 1,
     int int_scale_ = -1,
     double pnz_ = 1.0,
     bool exclude_zero_ = false
   ):
-    seed(seed_), mean(mean_), stddev(stddev_), int_scale(int_scale_), pi(std::acos(-1)), pnz(pnz_), exclude_zero(exclude_zero_) {
-      std::srand((unsigned)seed);
-  }
+    seed(seed_), mean(mean_), stddev(stddev_), int_scale(int_scale_), pi(std::acos(-1)), pnz(pnz_), exclude_zero(exclude_zero_),
+    rng(static_cast<engine_type::result_type>(seed_)),
+    bernoulli_rnd(static_cast<engine_type::result_type>(seed_)),
+    bernoulli_dist(pnz_) { }
 
   /// Compute random value and update RNG state
   Element operator()() const {
 
     // Box-Muller transform to generate random numbers with Normal distribution
-    double u1 = double(std::rand()) / double(RAND_MAX);
-    double u2 = double(std::rand()) / double(RAND_MAX);
+    double u1 = double(rng()) / double(engine_type::max());
+    double u2 = double(rng()) / double(engine_type::max());
 
     // Compute Gaussian random value
     double rnd = std::sqrt(-2 * std::log(u1)) * std::cos(2 * pi * u2);
@@ -191,9 +199,6 @@ struct RandomGaussianFunc {
     Element result;
 
     // Sample from the Bernoulli distribution, and use the result to sample from the Gaussian
-    std::random_device rnd_device;
-    std::mt19937 bernoulli_rnd(rnd_device());
-    std::bernoulli_distribution bernoulli_dist(pnz);
     bool bernoulli_result = bernoulli_dist(bernoulli_rnd);
 
     // Sample from the Gaussian distribution for a nonzero element
@@ -236,20 +241,27 @@ struct RandomGaussianFunc<complex<Element> > {
   double pnz;
   bool exclude_zero;
 
+  using engine_type = std::mt19937;
+
+  mutable engine_type rng;
+  mutable engine_type bernoulli_rnd;
+  mutable std::bernoulli_distribution bernoulli_dist;
+
   //
   // Methods
   //
   RandomGaussianFunc(
-    uint64_t seed_ = 0, 
-    double mean_ = 0, 
+    uint64_t seed_ = 0,
+    double mean_ = 0,
     double stddev_ = 1,
     int int_scale_ = -1,
     double pnz_ = 1.0,
     bool exclude_zero_ = false
   ):
-    seed(seed_), mean(mean_), stddev(stddev_), int_scale(int_scale_), pi(std::acos(-1)), pnz(pnz_), exclude_zero(exclude_zero_) {
-      std::srand((unsigned)seed);
-  }
+    seed(seed_), mean(mean_), stddev(stddev_), int_scale(int_scale_), pi(std::acos(-1)), pnz(pnz_), exclude_zero(exclude_zero_),
+    rng(static_cast<engine_type::result_type>(seed_)),
+    bernoulli_rnd(static_cast<engine_type::result_type>(seed_)),
+    bernoulli_dist(pnz_) { }
 
   /// Compute random value and update RNG state
   complex<Element> operator()() const {
@@ -258,12 +270,9 @@ struct RandomGaussianFunc<complex<Element> > {
 
     double rnd[2];
     detail::BoxMullerFunc func;
-    func(rnd, mean, stddev, pi);
+    func(rnd, mean, stddev, pi, rng);
 
     // Sample from the Bernoulli distribution, and use the result to sample from the Gaussian
-    std::random_device rnd_device;
-    std::mt19937 bernoulli_rnd(rnd_device());
-    std::bernoulli_distribution bernoulli_dist(pnz);
     bool bernoulli_result = bernoulli_dist(bernoulli_rnd);
 
     // Sample from the Gaussian distribution for a nonzero element
@@ -313,6 +322,12 @@ struct RandomGaussianFunc<Quaternion<Element> > {
   double pnz;
   bool exclude_zero;
 
+  using engine_type = std::mt19937;
+
+  mutable engine_type rng;
+  mutable engine_type bernoulli_rnd;
+  mutable std::bernoulli_distribution bernoulli_dist;
+
   //
   // Methods
   //
@@ -324,9 +339,10 @@ struct RandomGaussianFunc<Quaternion<Element> > {
     double pnz_ = 1.0,
     bool exclude_zero_ = false
   ):
-    seed(seed_), mean(mean_), stddev(stddev_), int_scale(int_scale_), pi(std::acos(-1)), pnz(pnz_), exclude_zero(exclude_zero_) {
-      std::srand((unsigned)seed);
-  }
+    seed(seed_), mean(mean_), stddev(stddev_), int_scale(int_scale_), pi(std::acos(-1)), pnz(pnz_), exclude_zero(exclude_zero_),
+    rng(static_cast<engine_type::result_type>(seed_)),
+    bernoulli_rnd(static_cast<engine_type::result_type>(seed_)),
+    bernoulli_dist(pnz_) { }
 
   /// Compute random value and update RNG state
   Quaternion<Element> operator()() const {
@@ -336,13 +352,10 @@ struct RandomGaussianFunc<Quaternion<Element> > {
     double rnd1[2];
     double rnd2[2];
     detail::BoxMullerFunc func;
-    func(rnd1, mean, stddev, pi);
-    func(rnd2, mean, stddev, pi);
+    func(rnd1, mean, stddev, pi, rng);
+    func(rnd2, mean, stddev, pi, rng);
 
     // Sample from the Bernoulli distribution, and use the result to sample from the Gaussian
-    std::random_device rnd_device;
-    std::mt19937 bernoulli_rnd(rnd_device());
-    std::bernoulli_distribution bernoulli_dist(pnz);
     bool bernoulli_result = bernoulli_dist(bernoulli_rnd);
 
     // Sample from the Gaussian distribution for a nonzero element
@@ -1002,16 +1015,15 @@ struct TensorFillPadDiagonalRandomUniformFunc {
 
   /// Compute random value and update RNG state
   void operator()(Coord<Layout::kRank> const &coord) {
-    // Fill half of matrix based on FillMode
-    if (Layout::kRank == 2 && 
-        (fill_mode == cutlass::FillMode::kLower) &&
-        (coord[0] >= coord[1]) || 
-        ((coord[1] - coord[0]) >= alignment)) {
+    // Fill the triangle indicated by FillMode, leaving a zero band of
+    //   `alignment` diagonals around the main diagonal
+    if (Layout::kRank == 2 &&
+        fill_mode == cutlass::FillMode::kLower &&
+        (coord[0] >= coord[1] + alignment)) {
       view.at(coord) = func();
-    } else if (Layout::kRank == 2 && 
+    } else if (Layout::kRank == 2 &&
         fill_mode == cutlass::FillMode::kUpper &&
-        (coord[0] <= coord[1]) ||
-        ((coord[0] - coord[1]) >= alignment)) {
+        (coord[1] >= coord[0] + alignment)) {
       view.at(coord) = func();
     }
   }
