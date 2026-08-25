@@ -153,6 +153,10 @@ public:
 
     int64_t offset_in_vectors = offset / kElementsPerVector;
     int64_t offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = int(offset_in_elements);
@@ -197,6 +201,10 @@ public:
     
     int offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -212,6 +220,10 @@ public:
     
     long long offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = int(offset % kElementsPerVector);
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -399,6 +411,10 @@ public:
 
     int64_t offset_in_vectors = offset / kElementsPerVector;
     int64_t offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = int(offset_in_elements);
@@ -516,6 +532,10 @@ public:
     
     int offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -531,6 +551,10 @@ public:
     
     long long offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = int(offset % kElementsPerVector);
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -753,6 +777,10 @@ public:
     offset_(0) {
     int64_t offset_in_vectors = offset / kElementsPerVector;
     int64_t offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = int(offset_in_elements);
@@ -889,6 +917,10 @@ public:
     
     int offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -906,6 +938,10 @@ public:
     
     long long offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = int(offset % kElementsPerVector);
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -1127,6 +1163,10 @@ public:
 
     int64_t offset_in_vectors = offset / kElementsPerVector;
     int64_t offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = int(offset_in_elements);
@@ -1178,6 +1218,10 @@ public:
     
     int offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = offset % kElementsPerVector;
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
@@ -1195,6 +1239,10 @@ public:
     
     long long offset_in_vectors = offset / kElementsPerVector;
     int offset_in_elements = int(offset % kElementsPerVector);
+    if (offset_in_elements < 0) {
+      offset_in_elements += kElementsPerVector;
+      offset_in_vectors -= 1;
+    }
 
     ptr_ += offset_in_vectors;
     offset_ = offset_in_elements;
