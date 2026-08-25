@@ -201,5 +201,44 @@ TEST(Matrix, product_4x4) {
   }
 }
 
+TEST(Matrix, nonsquare_at_diagonal_concat) {
+
+  using Matrix3x2 = cutlass::Matrix<float, 3, 2>;
+  using Matrix2x4 = cutlass::Matrix<float, 2, 4>;
+
+  Matrix3x2 a;
+  float v = 0;
+  for (int r = 0; r < 3; ++r)
+    for (int c = 0; c < 2; ++c) a.at(r, c) = (v += 1);   // rows {1,2},{3,4},{5,6}
+
+  EXPECT_EQ(a.at(1, 0), 3.0f);
+  EXPECT_EQ(a.at(2, 1), 6.0f);
+
+  auto diag = a.diagonal();
+  EXPECT_EQ(diag.at(0, 0), 1.0f);
+  EXPECT_EQ(diag.at(1, 0), 4.0f);
+
+  Matrix2x4 b;
+  v = 0;
+  for (int r = 0; r < 2; ++r)
+    for (int c = 0; c < 4; ++c) b.at(r, c) = (v += 1);
+
+  cutlass::Matrix<float, 3, 1> sevens = cutlass::Matrix<float, 3, 1>::uniform(7);
+  cutlass::Matrix<float, 3, 1> nines  = cutlass::Matrix<float, 3, 1>::uniform(9);
+  auto h = Matrix3x2::hcat(sevens, nines);
+  EXPECT_EQ(h.at(0, 0), 7.0f);
+  EXPECT_EQ(h.at(0, 1), 9.0f);
+  EXPECT_EQ(h.at(2, 0), 7.0f);
+  EXPECT_EQ(h.at(2, 1), 9.0f);
+
+  // transpose round trip must reproduce the original element mapping
+  auto round_trip = a.transpose().transpose();
+  for (int r = 0; r < 3; ++r)
+    for (int c = 0; c < 2; ++c)
+      EXPECT_EQ(round_trip.at(r, c), a.at(r, c));
+
+  (void)b;
+}
+
 /////////////////////////////////////////////////////////////////////////////////////////////////
 
