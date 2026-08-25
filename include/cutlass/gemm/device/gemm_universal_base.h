@@ -412,12 +412,10 @@ public:
       return result;
     }
 
-    // Assign and prepare workspace memory
-    if (args.mode == GemmUniversalMode::kGemm) {
-      return params_.init_workspace(workspace, stream);
-    }
-
-    return Status::kSuccess;
+    // Assign and prepare workspace memory. Each Params decides from its mode
+    // which portions of the workspace need preparing (split-K parallel
+    // repoints outputs there), so this must run for every mode.
+    return params_.init_workspace(workspace, stream);
   }
 
 
