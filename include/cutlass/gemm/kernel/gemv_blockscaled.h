@@ -467,13 +467,17 @@ public:
               }
 
               {
-                int frag_idx = k_block & 1;
-                
-                // Compute using current fragments
-                accum += blockscaled_multiply_add(
-                    fragA_reg[frag_idx], fragB_reg[frag_idx],
-                    fragSFA_reg[frag_idx],
-                    fragSFB_reg[frag_idx]);
+                // Only stages that lie fully inside the K extent contribute;
+                //   trailing stages would mix out-of-range elements
+                if (tile_idx + int(k_block) < total_tiles) {
+                  int frag_idx = k_block & 1;
+
+                  // Compute using current fragments
+                  accum += blockscaled_multiply_add(
+                      fragA_reg[frag_idx], fragB_reg[frag_idx],
+                      fragSFA_reg[frag_idx],
+                      fragSFB_reg[frag_idx]);
+                }
               }
             });
 
@@ -484,9 +488,13 @@ public:
           cutlass::arch::cp_async_wait<0>();
           __syncthreads();
 
-          // Tail elements that don't fill a full tile
-          if (unroll_col_k + idx_col_k * kPackedElementsA < gemm_k) {
-            accum += process_tail_elements(unroll_col_k, idx_col_k, gemm_k,
+          // Tail elements that don't fill a full tile. The mainloop consumes
+          //   exactly total_tiles stages, so measure the remainder from there
+          //   rather than from the load counter, which is rounded up to whole
+          //   stage groups and can overshoot gemm_k.
+          int const computed_k = total_tiles * tileA_k_local;
+          if (computed_k + idx_col_k * kPackedElementsA < gemm_k) {
+            accum += process_tail_elements(computed_k, idx_col_k, gemm_k,
                                            ptr_A, ptr_B,
                                            ptr_SF_A, ptr_SF_B,
                                            A_converter, B_converter,
