@@ -32,6 +32,7 @@
 
 #include <cute/config.hpp>
 
+#include <cute/underscore.hpp>
 #include <cute/util/type_traits.hpp>
 #include <cute/container/type_list.hpp>
 #include <cute/container/tuple.hpp>
@@ -1018,9 +1019,25 @@ zip(T0 const& t0, T1 const& t1, Ts const&... ts)
 //   Take a tuple like ((A,a),((B,b),(C,c)),d)
 //   and produce a tuple ((A,(B,C)),(a,(b,c),d))
 //   where the rank-2 modes are selected by the terminals of the guide (X,(X,X))
+//   Underscored guide terminals keep their modes whole in the second tuple
 //
 
 namespace detail {
+
+// Dispatch a single (mode, guide) pair of zip2_by
+template <class T, class TG>
+CUTE_HOST_DEVICE constexpr
+auto
+zip2_by_entry(T const& t, TG const& guide)
+{
+  if constexpr (is_underscore<TG>::value) {
+    return cute::make_tuple(Int<1>{}, t);
+  } else {
+    return zip2_by(t, guide);
+  }
+
+  CUTE_GCC_UNREACHABLE;
+}
 
 template <class T, class TG, int... Is, int... Js>
 CUTE_HOST_DEVICE constexpr
@@ -1028,7 +1045,7 @@ auto
 zip2_by(T const& t, TG const& guide, seq<Is...>, seq<Js...>)
 {
   // zip2_by produces the modes like ((A,a),(B,b),...)
-  auto split = cute::make_tuple(zip2_by(get<Is>(t), get<Is>(guide))...);
+  auto split = cute::make_tuple(zip2_by_entry(get<Is>(t), get<Is>(guide))...);
 
   // Rearrange and append missing modes from t to make ((A,B,...),(a,b,...,x,y))
   return cute::make_tuple(cute::make_tuple(get<0>(get<Is>(split))...),

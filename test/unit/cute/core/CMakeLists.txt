@@ -52,4 +52,5 @@ cutlass_test_unit_add_executable(
   swizzle_layout.cpp
   tensor_algs.cpp
   tuple.cpp
+  zipped_divide.cpp
 )
