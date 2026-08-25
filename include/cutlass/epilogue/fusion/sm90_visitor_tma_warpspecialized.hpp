@@ -992,7 +992,7 @@ struct Sm90VisitorImplBase<Op0, Op1> {
   template <class ProblemShape>
   static constexpr Params
   to_underlying_arguments(ProblemShape const& problem_shape, Arguments const& args, void* workspace) {
-    size_t op_0_workspace_size = Op0::get_workspace_size(problem_shape, args.op_0);
+    size_t op_0_workspace_size = round_nearest(Op0::get_workspace_size(problem_shape, args.op_0), MinWorkspaceAlignment);
     uint8_t* op_0_workspace = reinterpret_cast<uint8_t*>(workspace);
     uint8_t* op_1_workspace = op_0_workspace + op_0_workspace_size;
     return Params{
@@ -1090,8 +1090,8 @@ struct Sm90VisitorImplBase<Op0, Op1, Op2> {
   template <class ProblemShape>
   static constexpr Params
   to_underlying_arguments(ProblemShape const& problem_shape, Arguments const& args, void* workspace) {
-    size_t op_0_workspace_size = Op0::get_workspace_size(problem_shape, args.op_0);
-    size_t op_1_workspace_size = Op1::get_workspace_size(problem_shape, args.op_1);
+    size_t op_0_workspace_size = round_nearest(Op0::get_workspace_size(problem_shape, args.op_0), MinWorkspaceAlignment);
+    size_t op_1_workspace_size = round_nearest(Op1::get_workspace_size(problem_shape, args.op_1), MinWorkspaceAlignment);
     uint8_t* op_0_workspace = reinterpret_cast<uint8_t*>(workspace);
     uint8_t* op_1_workspace = op_0_workspace + op_0_workspace_size;
     uint8_t* op_2_workspace = op_1_workspace + op_1_workspace_size;
@@ -1207,9 +1207,9 @@ struct Sm90VisitorImplBase<Op0, Op1, Op2, Op3> {
   template <class ProblemShape>
   static constexpr Params
   to_underlying_arguments(ProblemShape const& problem_shape, Arguments const& args, void* workspace) {
-    size_t op_0_workspace_size = Op0::get_workspace_size(problem_shape, args.op_0);
-    size_t op_1_workspace_size = Op1::get_workspace_size(problem_shape, args.op_1);
-    size_t op_2_workspace_size = Op2::get_workspace_size(problem_shape, args.op_2);
+    size_t op_0_workspace_size = round_nearest(Op0::get_workspace_size(problem_shape, args.op_0), MinWorkspaceAlignment);
+    size_t op_1_workspace_size = round_nearest(Op1::get_workspace_size(problem_shape, args.op_1), MinWorkspaceAlignment);
+    size_t op_2_workspace_size = round_nearest(Op2::get_workspace_size(problem_shape, args.op_2), MinWorkspaceAlignment);
     uint8_t* op_0_workspace = reinterpret_cast<uint8_t*>(workspace);
     uint8_t* op_1_workspace = op_0_workspace + op_0_workspace_size;
     uint8_t* op_2_workspace = op_1_workspace + op_1_workspace_size;
