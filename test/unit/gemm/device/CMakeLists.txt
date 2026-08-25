@@ -607,6 +607,12 @@ cutlass_test_unit_gemm_device_add_executable(
 )
 
 cutlass_test_unit_gemm_device_add_executable(
+  cutlass_test_unit_gemm_device_blas3_arguments
+
+  rank_2k_symm_arguments.cu
+)
+
+cutlass_test_unit_gemm_device_add_executable(
   cutlass_test_unit_gemm_device_sparse_tensorop_sm80
 
   BATCH_SOURCES ON
