@@ -28,6 +28,7 @@
 
 cutlass_test_unit_add_executable(
   cutlass_test_unit_layout
+  blockwise_scale_layout.cu
   matrix.cu
   tensor.cu
   tensor_nhwc.cu
