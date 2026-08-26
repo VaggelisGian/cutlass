@@ -61,7 +61,8 @@ namespace device {
 
 /*!
   The universal GEMM with a broadcast epilogue.
-  Supports
+  Broadcast vector and tensor operands are not supported for ColumnMajor
+  outputs and are rejected by can_implement().
 */
 template <
     /// Element type for A matrix operand
@@ -318,6 +319,13 @@ public:
 
   /// Determines whether the GEMM can execute the given problem.
   static Status can_implement(Arguments const &args) {
+
+    // The transposed formulation of the problem indexes the broadcast
+    // vector and tensor operand along the wrong axes, so they cannot be
+    // served for a ColumnMajor output.
+    if (args.ptr_Vector != nullptr || args.ptr_Tensor != nullptr) {
+      return Status::kErrorNotSupported;
+    }
 
     return UnderlyingOperator::can_implement(to_underlying_arguments(args));
   }
