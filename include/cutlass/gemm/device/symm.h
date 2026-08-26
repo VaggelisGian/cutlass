@@ -312,7 +312,13 @@ public:
       return Status::kErrorWorkspaceNull;
     }
 
-    params_.update(args, workspace);
+    // Match initialize(): swap A and B for right-side problems
+    if (kSideModeA == SideMode::kRight) {
+      params_.update(args.swapped_matrices(), workspace);
+    }
+    else {
+      params_.update(args, workspace);
+    }
 
     return Status::kSuccess;
   }
