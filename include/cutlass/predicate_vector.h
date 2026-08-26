@@ -166,7 +166,7 @@ struct PredicateVector {
   }
 
   /// Returns word mask.
-  CUTLASS_HOST_DEVICE static constexpr bool computeWordMask() {
+  CUTLASS_HOST_DEVICE static constexpr Storage computeWordMask() {
     Storage mask(0);
     CUTLASS_PRAGMA_UNROLL
     for (size_t byte = 0; byte < sizeof(Storage); ++byte) {
@@ -176,7 +176,7 @@ struct PredicateVector {
   }
 
   /// Returns mask of last word.
-  CUTLASS_HOST_DEVICE static constexpr bool computeLastWordMask() {
+  CUTLASS_HOST_DEVICE static constexpr Storage computeLastWordMask() {
     Storage mask(0);
     CUTLASS_PRAGMA_UNROLL
     for (int byte = 0; byte < kBytes % sizeof(Storage); ++byte) {
@@ -519,9 +519,12 @@ struct PredicateVector {
     for (int word = 0; word < kWordCount - 1; ++word) {
       result |= (storage(word) & mask);
     }
-    constexpr Storage last_word_mask = computeLastWordMask();
+    // When the byte count fills the last word exactly, the last-word mask
+    // would be zero and the final word must use the full mask instead.
+    constexpr Storage last_word_mask =
+        (kBytes % sizeof(Storage) != 0) ? computeLastWordMask() : computeWordMask();
     result |= (storage(kWordCount - 1) & last_word_mask);
-    
+
     return result == 0;
   }
 

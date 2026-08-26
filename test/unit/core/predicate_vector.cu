@@ -247,3 +247,40 @@ TEST(PredicateVector, Count) {
         << "PredicateVector<64, 1> word count: " << int(PredicateVector::kWordCount);
   }
 }
+
+TEST(PredicateVector, IsZeroCoversLastWord) {
+
+  {
+    // kBytes == 8 is an exact multiple of sizeof(Storage) == 4, so the
+    // final storage word must use the full-word mask.
+    typedef cutlass::PredicateVector<32> PredicateVector;
+
+    static_assert(PredicateVector::kBytes == 8, "");
+    static_assert(PredicateVector::kWordCount == 2, "");
+
+    PredicateVector predicates;
+    predicates.clear();
+    EXPECT_TRUE(predicates.is_zero());
+
+    predicates.set(20, true);  // bit in the second storage word
+    EXPECT_FALSE(predicates.is_zero());
+  }
+
+  {
+    // Partial last word keeps using the tail mask.
+    typedef cutlass::PredicateVector<17> PredicateVector;
+
+    static_assert(PredicateVector::kBytes == 5, "");
+    static_assert(PredicateVector::kWordCount == 2, "");
+
+    PredicateVector predicates;
+    predicates.clear();
+    EXPECT_TRUE(predicates.is_zero());
+
+    predicates.set(16, true);  // first bit of the partial word
+    EXPECT_FALSE(predicates.is_zero());
+
+    predicates.set(16, false);
+    EXPECT_TRUE(predicates.is_zero());
+  }
+}
