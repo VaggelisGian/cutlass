@@ -1207,3 +1207,12 @@ cutlass_test_unit_gemm_device_add_executable(
   sm100_gemm_f32_f32_f32_simt_align1_ptr_array.cu
 )
 
+cutlass_test_unit_gemm_device_add_executable(
+  cutlass_test_unit_gemm_device_update_paths
+
+  # No batching of source to control compiler memory usage
+  BATCH_SOURCES ON
+  BATCH_SIZE 1
+
+  gemm_update_paths.cu
+)

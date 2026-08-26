@@ -219,6 +219,28 @@ public:
     int64_t batch_stride_SFA{0};
     int64_t batch_stride_SFB{0};
     int64_t batch_stride_SFD{0};
+
+    Status update(Arguments const &args) {
+      problem_size = args.problem_size;
+      batch_count = args.batch_count;
+      epilogue = args.epilogue;
+      ref_A = args.ref_A;
+      ptr_B = args.ptr_B;
+      ptr_C = args.ptr_C;
+      ptr_D = args.ptr_D;
+      ptr_SFA = args.ptr_SFA;
+      ptr_SFB = args.ptr_SFB;
+      stride_A = args.stride_A;
+      batch_stride_A = args.batch_stride_A;
+      batch_stride_B = args.batch_stride_B;
+      batch_stride_C = args.batch_stride_C;
+      batch_stride_D = args.batch_stride_D;
+      batch_stride_SFA = args.batch_stride_SFA;
+      batch_stride_SFB = args.batch_stride_SFB;
+      batch_stride_SFD = args.batch_stride_SFD;
+
+      return Status::kSuccess;
+    }
   };
 
   using Params = Arguments;
