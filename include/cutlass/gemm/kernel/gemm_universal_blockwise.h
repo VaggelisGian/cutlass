@@ -30,8 +30,8 @@
  **************************************************************************************************/
 
 /*! \file
-    \brief Template for a pipelined GEMM kernel. Does not compute batching or
-   support split-K.
+    \brief Template for a pipelined GEMM kernel. Supports serial split-K;
+   does not compute batching.
 */
 
 #pragma once
@@ -269,7 +269,8 @@ struct GemmUniversalBlockwise {
       // Compute threadblock-scoped matrix multiply-add
       mma(gemm_k_iterations, accumulators, iterator_A, iterator_B, accumulators,
           params.scale_A, params.scale_B, threadblock_tile_offset.m(),
-          threadblock_tile_offset.n());
+          threadblock_tile_offset.n(),
+          tb_offset_A.column() / Mma::Shape::kK);
     }
 
     //

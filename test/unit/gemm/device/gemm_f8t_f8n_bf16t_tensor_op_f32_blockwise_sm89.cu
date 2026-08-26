@@ -42,6 +42,7 @@
 #include "cutlass/gemm/threadblock/threadblock_swizzle.h"
 #include "cutlass/layout/matrix.h"
 #include "cutlass/numeric_types.h"
+#include "cutlass/util/device_memory.h"
 #include "cutlass/util/host_tensor.h"
 #include "cutlass/util/reference/host/tensor_fill.h"
 
@@ -192,6 +193,153 @@ TEST(SM89_Device_GemmBlockwise_fe4m3t_fe4m3n_bf16t_tensor_op_f32,
   using Swizzle =
       cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<2>;
   EXPECT_TRUE(run_blockwise_gemm<Swizzle>());
+}
+
+namespace {
+
+template <typename ThreadblockSwizzle>
+::testing::AssertionResult run_blockwise_gemm_splitk(int gemm_k,
+                                                     int slices) {
+  using Operator = cutlass::gemm::device::GemmBlockwise<
+    ElementA, LayoutA, ElementB, LayoutB, ElementOutput, LayoutC,
+    ElementAccumulator, cutlass::arch::OpClassTensorOp, cutlass::arch::Sm89,
+    cutlass::gemm::GemmShape<64, 128, 128>,
+    cutlass::gemm::GemmShape<64, 64, 128>,
+    cutlass::gemm::GemmShape<16, 8, 32>, float, LayoutScale, kScaleBlock,
+    EpilogueOutputOp, ThreadblockSwizzle, 3, 16, 16, true,
+    cutlass::arch::OpMultiplyAdd>;
+
+  int const kKBlocks = gemm_k / kScaleBlock;
+
+  cutlass::HostTensor<ElementA, LayoutA> tensor_a({kM, gemm_k});
+  cutlass::HostTensor<ElementB, LayoutB> tensor_b({gemm_k, kN});
+  cutlass::HostTensor<ElementOutput, LayoutC> tensor_c({kM, kN});
+  cutlass::HostTensor<ElementOutput, LayoutC> tensor_d({kM, kN});
+  cutlass::HostTensor<float, LayoutScale> scale_a({kM / kScaleBlock, kKBlocks});
+  cutlass::HostTensor<float, LayoutScale> scale_b({kN / kScaleBlock, kKBlocks});
+
+  cutlass::reference::host::TensorFill(tensor_a.host_view(), ElementA(1));
+  cutlass::reference::host::TensorFill(tensor_b.host_view(), ElementB(1));
+  cutlass::reference::host::TensorFill(tensor_c.host_view(), ElementOutput(0));
+  cutlass::reference::host::TensorFill(tensor_d.host_view(), ElementOutput(0));
+
+  // Distinct power-of-two scales per K block on BOTH tensors make any
+  // mis-indexing (missing offset, off-by-one base, A-only fix, swapped
+  // tensors) observable in the exact result. Equal per-slice products would
+  // hide the defect: every wrong lookup would sum to the correct value.
+  for (int kb = 0; kb < kKBlocks; ++kb) {
+    float s = float(1 << kb);
+    for (int mb = 0; mb < kM / kScaleBlock; ++mb) {
+      scale_a.host_view().at({mb, kb}) = s;
+    }
+    for (int nb = 0; nb < kN / kScaleBlock; ++nb) {
+      scale_b.host_view().at({nb, kb}) = s;
+    }
+  }
+
+  tensor_a.sync_device();
+  tensor_b.sync_device();
+  tensor_c.sync_device();
+  tensor_d.sync_device();
+  scale_a.sync_device();
+  scale_b.sync_device();
+
+  typename Operator::TensorRefScale scale_a_ref(
+      scale_a.device_data(), LayoutScale(kKBlocks));
+  typename Operator::TensorRefScale scale_b_ref(
+      scale_b.device_data(), LayoutScale(kKBlocks));
+
+  typename Operator::Arguments arguments(
+      {kM, kN, gemm_k}, {tensor_a.device_data(), gemm_k},
+      {tensor_b.device_data(), gemm_k}, {tensor_c.device_data(), kN},
+      {tensor_d.device_data(), kN}, scale_a_ref, scale_b_ref,
+      typename Operator::EpilogueOutputOp::Params(1.0f, 0.0f), slices);
+
+  cutlass::Status status = Operator::can_implement(arguments);
+  if (status != cutlass::Status::kSuccess) {
+    return ::testing::AssertionFailure()
+           << "can_implement failed with status " << int(status);
+  }
+
+  size_t workspace_bytes = Operator::get_workspace_size(arguments);
+  cutlass::device_memory::allocation<uint8_t> workspace(workspace_bytes);
+
+  Operator gemm;
+  status = gemm.initialize(arguments, workspace.get());
+  if (status != cutlass::Status::kSuccess) {
+    return ::testing::AssertionFailure()
+           << "initialize failed with status " << int(status);
+  }
+
+  status = gemm();
+  if (status != cutlass::Status::kSuccess) {
+    return ::testing::AssertionFailure()
+           << "launch failed with status " << int(status);
+  }
+
+  cudaError_t cuda_status = cudaDeviceSynchronize();
+  if (cuda_status != cudaSuccess) {
+    return ::testing::AssertionFailure()
+           << "synchronize failed: " << cudaGetErrorString(cuda_status);
+  }
+
+  tensor_d.sync_host();
+
+  uint64_t mismatches = 0;
+  int first_m = -1;
+  int first_n = -1;
+  float first_expected = 0;
+  float first_observed = 0;
+
+  for (int m = 0; m < kM; ++m) {
+    for (int n = 0; n < kN; ++n) {
+      float expected = 0;
+      for (int kb = 0; kb < kKBlocks; ++kb) {
+        expected += float(kScaleBlock) *
+                    scale_a.host_view().at({m / kScaleBlock, kb}) *
+                    scale_b.host_view().at({n / kScaleBlock, kb});
+      }
+      float observed = float(tensor_d.host_view().at({m, n}));
+      if (observed != expected) {
+        if (!mismatches) {
+          first_m = m;
+          first_n = n;
+          first_expected = expected;
+          first_observed = observed;
+        }
+        ++mismatches;
+      }
+    }
+  }
+
+  if (mismatches) {
+    return ::testing::AssertionFailure()
+           << mismatches << " mismatches; first at (" << first_m << ", "
+           << first_n << "): expected " << first_expected << ", observed "
+           << first_observed;
+  }
+
+  return ::testing::AssertionSuccess();
+}
+
+}  // namespace
+
+// Serial split-K must offset the scale lookup by each slice's position in
+// the global K range.
+TEST(SM89_Device_GemmBlockwise_fe4m3t_fe4m3n_bf16t_tensor_op_f32,
+     splitk_serial_256x256x512_slices4_64x128x128) {
+  using Swizzle =
+      cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<1>;
+  EXPECT_TRUE(run_blockwise_gemm_splitk<Swizzle>(512, 4));
+}
+
+// An uneven divide leaves the last slice with a partial K range, exercising
+// the pipeline-overrun clamp against the offset index.
+TEST(SM89_Device_GemmBlockwise_fe4m3t_fe4m3n_bf16t_tensor_op_f32,
+     splitk_serial_256x256x384_slices2_64x128x128) {
+  using Swizzle =
+      cutlass::gemm::threadblock::GemmIdentityThreadblockSwizzle<1>;
+  EXPECT_TRUE(run_blockwise_gemm_splitk<Swizzle>(384, 2));
 }
 
 #endif  // CUTLASS_ARCH_MMA_F32_SM89_SUPPORTED
